@@ -1,0 +1,39 @@
+name: dotnet-tests
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore SeleniumAutomationFramework.csproj
+
+      - name: Build solution
+        run: dotnet build SeleniumAutomationFramework.csproj --configuration Release --no-restore
+
+      - name: Run tests
+        run: dotnet test SeleniumAutomationFramework.csproj --configuration Release --no-build --logger "trx;LogFileName=test-results.trx" --results-directory TestResults --settings .runsettings
+
+      - name: Publish test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            TestResults
+            bin/Release/net9.0/Reports
